@@ -1,4 +1,5 @@
-# WhatsApp AI Agent
+# whatsapp-assistant-agent
+
 
 A personal AI daemon that runs on your machine, watches your WhatsApp, and replies
 in your own voice using a locally running Ollama LLM.
