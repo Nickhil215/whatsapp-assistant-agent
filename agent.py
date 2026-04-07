@@ -37,6 +37,7 @@ from services.config_loader import (
     load_contacts,
     load_persona,
 )
+from services.conversation_manager import ConversationManager
 from services.ollama_client import OllamaClient
 
 console = Console()
@@ -146,6 +147,24 @@ async def _run(config_dir: str, silent_override: bool) -> None:
         queries=queries,
     )
 
+    # ── Init Conversation Manager ─────────────────────────────────────────────
+    async def _process_burst(messages):
+        ctx = await runner.process(messages)
+        # Handle media canned reply here if the burst was skipped for that reason
+        if ctx.skip_reason == "media_only":
+            canned = cfg.pipeline.media_canned_reply
+            if canned and ctx.contact_mode != "silent":
+                try:
+                    await adapter.send(ctx.messages[0].sender_id, canned)
+                    log.info("canned_reply_sent", to=ctx.messages[0].sender_id)
+                except Exception as exc:
+                    log.error("canned_reply_failed", error=str(exc))
+
+    manager = ConversationManager(
+        process_callback=_process_burst,
+        quiet_period_s=cfg.pipeline.burst_quiet_period_s if hasattr(cfg.pipeline, 'burst_quiet_period_s') else 5.0
+    )
+
     # ── Connect to bridge ──────────────────────────────────────────────────────
     while True:
         try:
@@ -167,24 +186,8 @@ async def _run(config_dir: str, silent_override: bool) -> None:
     log.info("agent_started", mode=cfg.pipeline.default_mode, model=cfg.ollama.model)
 
     # ── Main loop ──────────────────────────────────────────────────────────────
-    async def _process(raw_msg):
-        ctx = await runner.process(raw_msg)
-        # Handle media canned reply here
-        if ctx.skip_reason == "media_only":
-            canned = cfg.pipeline.media_canned_reply
-            if canned and ctx.contact_mode != "silent":
-                try:
-                    await adapter.send(raw_msg.sender_id, canned)
-                    log.info("canned_reply_sent", to=raw_msg.sender_id)
-                except Exception as exc:
-                    log.error("canned_reply_failed", error=str(exc))
-
-    tasks: set[asyncio.Task] = set()
-
     async for raw_msg in adapter.listen():
-        task = asyncio.create_task(_process(raw_msg))
-        tasks.add(task)
-        task.add_done_callback(tasks.discard)
+        await manager.add_message(raw_msg)
 
 
 def main() -> None:

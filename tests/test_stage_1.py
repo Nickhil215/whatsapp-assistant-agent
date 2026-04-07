@@ -24,7 +24,7 @@ class TestDeduplication:
         assert not ctx1.skipped
 
         from pipeline.context import PipelineContext
-        ctx2 = await ingester.run(PipelineContext(raw_message=inbound_message))
+        ctx2 = await ingester.run(PipelineContext(messages=[inbound_message]))
         assert ctx2.skipped
         assert ctx2.skip_reason == "duplicate"
 
@@ -33,7 +33,7 @@ class TestGroupFilter:
     async def test_group_message_skipped_by_default(self, ingester):
         from pipeline.context import PipelineContext
         msg = make_message(wa_id="grp_001", is_group=True)
-        ctx = await ingester.run(PipelineContext(raw_message=msg))
+        ctx = await ingester.run(PipelineContext(messages=[msg]))
         assert ctx.skipped
         assert ctx.skip_reason == "group_message"
 
@@ -42,7 +42,7 @@ class TestMediaOnly:
     async def test_media_only_skipped_with_canned(self, ingester):
         from pipeline.context import PipelineContext
         msg = make_message(wa_id="media_001", text=None, has_media=True)
-        ctx = await ingester.run(PipelineContext(raw_message=msg))
+        ctx = await ingester.run(PipelineContext(messages=[msg]))
         assert ctx.skipped
         assert ctx.skip_reason == "media_only"
         assert ctx.final_action == "canned_reply"
@@ -64,7 +64,7 @@ class TestIgnoreList:
         )
         ing = MessageIngester(queries, agent_config, persona_with_ignore, contacts_config)
         msg = make_message(sender_id="447911000001@s.whatsapp.net")
-        ctx = await ing.run(PipelineContext(raw_message=msg))
+        ctx = await ing.run(PipelineContext(messages=[msg]))
         assert ctx.skipped
         assert ctx.skip_reason == "contact_ignored"
 
@@ -89,5 +89,5 @@ class TestContactMode:
         )
         ing = MessageIngester(queries, agent_config, persona_auto, contacts_config)
         msg = make_message()
-        ctx = await ing.run(PipelineContext(raw_message=msg))
+        ctx = await ing.run(PipelineContext(messages=[msg]))
         assert ctx.contact_mode == "auto"

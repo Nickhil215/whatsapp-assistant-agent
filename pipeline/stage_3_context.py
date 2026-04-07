@@ -57,7 +57,7 @@ class ContextBuilder:
             style_block = f"Examples of how I write:\n{formatted}"
 
         # ── d) Current message ─────────────────────────────────────────────────
-        current_msg = msg.text or ""
+        current_msg = "\n".join(m.text for m in ctx.messages if m.text)
         classification_hint = f"[Message type: {ctx.classification}]" if ctx.classification else ""
 
         # ── e) Assemble final system prompt with all context ───────────────────

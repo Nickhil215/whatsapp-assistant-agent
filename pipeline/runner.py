@@ -40,9 +40,13 @@ class PipelineRunner:
         self._reply_handler = reply_handler
         self._q = queries
 
-    async def process(self, raw_message: InboundMessage) -> PipelineContext:
-        ctx = PipelineContext(raw_message=raw_message)
-        log = logger.bind(wa_id=raw_message.wa_message_id)
+    async def process(self, messages: list[InboundMessage]) -> PipelineContext:
+        ctx = PipelineContext(messages=messages)
+        log = logger.bind(
+            count=len(messages),
+            first_wa_id=messages[0].wa_message_id,
+            sender=messages[0].sender_id
+        )
 
         # ── Stage 1 ────────────────────────────────────────────────────────────
         ctx = await self._ingester.run(ctx)
@@ -51,8 +55,8 @@ class PipelineRunner:
             self._handle_media_canned(ctx)
             return ctx
 
-        # Create a pipeline_run record
-        ctx.run_id = self._q.create_pipeline_run(ctx.message_id)  # type: ignore[arg-type]
+        # Create a pipeline_run record (link to the first message in burst)
+        ctx.run_id = self._q.create_pipeline_run(ctx.message_ids[0])
 
         try:
             # ── Stage 2 ────────────────────────────────────────────────────────

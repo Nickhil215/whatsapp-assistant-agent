@@ -15,6 +15,114 @@ Every inbound message flows through a 6-stage pipeline:
 MESSAGE → CLASSIFY → CONTEXT → LLM → VALIDATE → REPLY
 ```
 
+### Architecture Diagram
+
+```mermaid
+graph TB
+%% === STYLES ===
+classDef core fill:#1E90FF,stroke:#000,color:#000,stroke-width:2px,rx:10px,ry:10px;
+classDef db fill:#9ACD32,stroke:#000,color:#000,stroke-width:2px,rx:10px,ry:10px;
+classDef adapter fill:#FFD700,stroke:#000,color:#000,stroke-width:2px,rx:10px,ry:10px;
+classDef service fill:#FF69B4,stroke:#000,color:#000,stroke-width:2px,rx:10px,ry:10px;
+classDef cli fill:#DA70D6,stroke:#000,color:#000,stroke-width:2px,rx:10px,ry:10px;
+
+%% === USERS ===
+User(("User<br/>WhatsApp"))
+
+%% === INPUT/INTERFACE LAYER ===
+subgraph "Input/Interface Layer"
+  WhatsAppBridge["WhatsApp Bridge<br/>REST API"]:::adapter
+  PythonAdapter["Python Adapter<br/>WhatsAppAdapter Interface"]:::adapter
+  MainEntry["Main Entry Point<br/>agent.py"]:::core
+end
+
+User -->|"sends message"| WhatsAppBridge
+WhatsAppBridge -->|"streams events"| PythonAdapter
+PythonAdapter -->|"initializes"| MainEntry
+
+%% === CORE PROCESSING LAYER ===
+subgraph "Core Processing Layer"
+  PipelineOrchestrator["Pipeline Orchestrator<br/>pipeline/runner.py"]:::core
+  Stage1["Stage 1: Message Ingestion<br/>stage_1_message.py"]:::core
+  Stage2["Stage 2: Classification<br/>stage_2_classify.py"]:::core
+  Stage3["Stage 3: Context Assembly<br/>stage_3_context.py"]:::core
+  Stage4["Stage 4: LLM Generation<br/>stage_4_llm.py"]:::core
+  Stage5["Stage 5: Validation<br/>stage_5_validate.py"]:::core
+  Stage6["Stage 6: Reply/Act<br/>stage_6_reply.py"]:::core
+end
+
+MainEntry -->|"orchestrates"| PipelineOrchestrator
+PipelineOrchestrator -->|"processes"| Stage1
+PipelineOrchestrator -->|"processes"| Stage2
+PipelineOrchestrator -->|"processes"| Stage3
+PipelineOrchestrator -->|"processes"| Stage4
+PipelineOrchestrator -->|"processes"| Stage5
+PipelineOrchestrator -->|"processes"| Stage6
+
+%% === SERVICES LAYER ===
+subgraph "Services Layer"
+  ConfigLoader["Configuration Loader<br/>services/config_loader.py"]:::service
+  ConversationManager["Conversation Manager<br/>services/conversation_manager.py"]:::service
+  LLMClient["LLM Client<br/>services/ollama_client.py"]:::service
+  DatabaseAccess["Database Access<br/>db/queries.py & db/database.py"]:::service
+end
+
+MainEntry -->|"loads config"| ConfigLoader
+PipelineOrchestrator -->|"manages conversations"| ConversationManager
+Stage4 -->|"calls LLM API"| LLMClient
+Stage1 -->|"accesses DB"| DatabaseAccess
+
+%% === ADAPTERS LAYER ===
+subgraph "Adapters Layer"
+  AbstractInterface["Abstract Interface<br/>adapters/base.py"]:::adapter
+  WebJSBridgeAdapter["Implementation<br/>adapters/webjs_bridge.py"]:::adapter
+end
+
+PythonAdapter -->|"implements"| AbstractInterface
+AbstractInterface -->|"connects to"| WebJSBridgeAdapter
+
+%% === UI/INTERACTION LAYER ===
+subgraph "UI/Interaction Layer"
+  CLIApprovalPrompt["CLI Approval Prompt<br/>cli/approval.py"]:::cli
+end
+
+Stage6 -->|"manual approval"| CLIApprovalPrompt
+
+%% === DATA LAYER ===
+subgraph "Data Layer"
+  DB[("Database<br/>PostgreSQL")]:::db
+end
+
+DatabaseAccess -->|"stores messages, contacts"| DB
+
+%% === EXTERNAL SERVICES ===
+subgraph "External Services"
+  Ollama["Ollama LLMs<br/>services/ollama_client.py"]:::service
+  WhatsAppBridgeExternal["WhatsApp Bridge<br/>whatsapp-bridge/index.js"]:::adapter
+end
+
+LLMClient -->|"interacts with"| Ollama
+WhatsAppBridge -->|"connects to"| WhatsAppBridgeExternal
+
+%% === MESSAGE FLOW ===
+WhatsAppBridge -->|"receives messages"| PythonAdapter
+PythonAdapter -->|"passes messages"| ConversationManager
+ConversationManager -->|"buffers messages"| Stage1
+Stage1 -->|"deduplicates, filters"| Stage2
+Stage2 -->|"classifies messages"| Stage3
+Stage3 -->|"builds context"| Stage4
+Stage4 -->|"generates reply"| Stage5
+Stage5 -->|"validates reply"| Stage6
+Stage6 -->|"sends reply"| WhatsAppBridgeExternal
+
+%% === CONFIGURATION & CUSTOMIZATION ===
+subgraph "Configuration"
+  YAMLConfigs["YAML Configs<br/>config/*.yaml"]:::service
+end
+
+ConfigLoader -->|"loads configs"| YAMLConfigs
+```
+
 1. **Ingest** — deduplicate, ignore groups/media, store to SQLite
 2. **Classify** — label intent (greeting / question / urgent / spam / …) via keyword rules, fall back to LLM
 3. **Context** — assemble system prompt + contact notes + conversation history + your style examples

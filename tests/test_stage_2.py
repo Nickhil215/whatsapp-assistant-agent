@@ -24,7 +24,7 @@ def ctx_with_message_id(queries, inbound_message) -> PipelineContext:
         body=inbound_message.text,
         wa_message_id=inbound_message.wa_message_id,
     )
-    ctx = PipelineContext(raw_message=inbound_message)
+    ctx = PipelineContext(messages=[inbound_message])
     ctx.message_id = msg_id
     return ctx
 
@@ -64,7 +64,7 @@ class TestLLMFallback:
         msg = make_message(wa_id="llm_fail_001", text="just some random text here")
         queries.upsert_contact(msg.sender_id)
         mid = queries.store_message(msg.sender_id, "inbound", msg.text, msg.wa_message_id)
-        ctx = PipelineContext(raw_message=msg)
+        ctx = PipelineContext(messages=[msg])
         ctx.message_id = mid
 
         result = await clf.run(ctx)

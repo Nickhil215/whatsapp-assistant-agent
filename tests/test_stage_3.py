@@ -19,7 +19,7 @@ def ctx_classified(queries) -> PipelineContext:
     msg = make_message(text="what time are we meeting tomorrow?")
     queries.upsert_contact(msg.sender_id, msg.sender_name)
     mid = queries.store_message(msg.sender_id, "inbound", msg.text, msg.wa_message_id)
-    ctx = PipelineContext(raw_message=msg)
+    ctx = PipelineContext(messages=[msg])
     ctx.message_id = mid
     ctx.classification = "question"
     ctx.priority = "normal"
@@ -50,7 +50,7 @@ class TestContextAssembly:
             msg.sender_id, msg.sender_name, notes="This is my manager. Be formal."
         )
         mid = queries.store_message(msg.sender_id, "inbound", msg.text, msg.wa_message_id)
-        ctx = PipelineContext(raw_message=msg)
+        ctx = PipelineContext(messages=[msg])
         ctx.message_id = mid
         ctx.contact_notes = "This is my manager. Be formal."
 
@@ -65,7 +65,7 @@ class TestContextAssembly:
         queries.store_message(msg.sender_id, "outbound", "sure, what time works?")
         mid = queries.store_message(msg.sender_id, "inbound", msg.text, msg.wa_message_id)
 
-        ctx = PipelineContext(raw_message=msg)
+        ctx = PipelineContext(messages=[msg])
         ctx.message_id = mid
         result = await builder.run(ctx)
         # Should have system + 2 history + current user msg
@@ -83,7 +83,7 @@ class TestContextAssembly:
                 msg.sender_id, "inbound", "a" * 100, f"hist_{i:03d}"
             )
         mid = queries.store_message(msg.sender_id, "inbound", msg.text, msg.wa_message_id)
-        ctx = PipelineContext(raw_message=msg)
+        ctx = PipelineContext(messages=[msg])
         ctx.message_id = mid
 
         result = await builder.run(ctx)

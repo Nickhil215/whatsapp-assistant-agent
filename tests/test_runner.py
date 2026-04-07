@@ -44,7 +44,7 @@ class TestFullPipeline:
         full_runner._ingester._persona = persona
 
         msg = make_message(text="hey, how are you?")
-        ctx = await full_runner.process(msg)
+        ctx = await full_runner.process([msg])
 
         mock_adapter.send.assert_called_once()
         assert ctx.final_action == "sent"
@@ -52,8 +52,8 @@ class TestFullPipeline:
 
     async def test_duplicate_message_skipped(self, full_runner, queries):
         msg = make_message(wa_id="dup_runner_001", text="hello")
-        ctx1 = await full_runner.process(msg)
-        ctx2 = await full_runner.process(msg)
+        ctx1 = await full_runner.process([msg])
+        ctx2 = await full_runner.process([msg])
 
         assert not ctx1.skipped
         assert ctx2.skipped
@@ -61,7 +61,7 @@ class TestFullPipeline:
 
     async def test_group_message_skipped(self, full_runner):
         msg = make_message(wa_id="grp_runner_001", is_group=True)
-        ctx = await full_runner.process(msg)
+        ctx = await full_runner.process([msg])
         assert ctx.skipped
         assert ctx.skip_reason == "group_message"
 
@@ -78,7 +78,7 @@ class TestFullPipeline:
         full_runner._ingester._persona = persona
 
         msg = make_message(wa_id="val_fail_001", text="can you help me?")
-        ctx = await full_runner.process(msg)
+        ctx = await full_runner.process([msg])
 
         mock_adapter.send.assert_not_called()
         assert ctx.final_action in ("held", "skipped", "failed")
@@ -88,7 +88,7 @@ class TestFullPipeline:
         full_runner._ingester._persona = persona
 
         msg = make_message(wa_id="db_check_001", text="what's up?")
-        ctx = await full_runner.process(msg)
+        ctx = await full_runner.process([msg])
 
         assert ctx.run_id is not None
         row = queries._conn.execute(

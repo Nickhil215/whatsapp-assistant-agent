@@ -42,8 +42,9 @@ class Classifier:
         self._q = queries
 
     async def run(self, ctx: PipelineContext) -> PipelineContext:
-        text = ctx.raw_message.text or ""
-        log = logger.bind(message_id=ctx.message_id)
+        # Concatenate all messages in the burst for better classification context
+        text = "\n".join(m.text for m in ctx.messages if m.text)
+        log = logger.bind(first_message_id=ctx.message_id)
 
         # ── Pass 1: regex rules ────────────────────────────────────────────────
         label, priority, source = self._run_rules(text)
@@ -67,12 +68,13 @@ class Classifier:
         ctx.priority = priority
         ctx.classification_source = source
 
-        # Persist classification on the message row
-        if ctx.message_id is not None:
-            self._q.update_message_classification(ctx.message_id, label, priority)
+        # Persist classification on all messages in the burst
+        for mid in ctx.message_ids:
+            self._q.update_message_classification(mid, label, priority)
 
         log.info(
-            "message_classified",
+            "burst_classified",
+            count=len(ctx.messages),
             label=label,
             priority=priority,
             source=source,

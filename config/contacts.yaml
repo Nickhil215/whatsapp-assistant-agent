@@ -12,13 +12,13 @@
 #
 # Examples below are commented out. Uncomment and edit as needed.
 
-contacts: 
-  - id: "919492601999@c.us"
-    mode: approve
-    priority: high
-    notes: >
-      This is my manager bunty. Keep replies professional and concise.
-      She prefers bullet points for action items. She works in London time.
+contacts: []
+  # - id: "919492601999@c.us"
+  #   mode: approve
+  #   priority: high
+  #   notes: >
+  #     This is my manager bunty. Keep replies professional and concise.
+  #     She prefers bullet points for action items. She works in London time.
 
 
 

@@ -11,10 +11,31 @@ from adapters.base import InboundMessage
 @dataclass
 class PipelineContext:
     # ── Input ──────────────────────────────────────────────────────────────────
-    raw_message: InboundMessage
+    messages: list[InboundMessage]
+    
+    @property
+    def raw_message(self) -> InboundMessage:
+        """Backward compatibility: return the first message in the burst."""
+        return self.messages[0]
+    
+    @raw_message.setter
+    def raw_message(self, msg: InboundMessage) -> None:
+        """Backward compatibility: set the burst to just this message."""
+        self.messages = [msg]
 
     # ── Stage 1: Ingest ────────────────────────────────────────────────────────
-    message_id: int | None = None        # DB row id of stored message
+    message_ids: list[int] = field(default_factory=list) # DB row ids of stored messages
+    
+    @property
+    def message_id(self) -> int | None:
+        """Backward compatibility: return the first message ID."""
+        return self.message_ids[0] if self.message_ids else None
+
+    @message_id.setter
+    def message_id(self, mid: int) -> None:
+        """Backward compatibility: set the message_ids list to just this ID."""
+        self.message_ids = [mid]
+
     contact_mode: str = "approve"        # auto | approve | silent
     contact_priority: str = "normal"
     contact_notes: str | None = None

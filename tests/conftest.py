@@ -73,7 +73,7 @@ def inbound_message() -> InboundMessage:
 
 @pytest.fixture()
 def pipeline_ctx(inbound_message: InboundMessage) -> PipelineContext:
-    return PipelineContext(raw_message=inbound_message)
+    return PipelineContext(messages=[inbound_message])
 
 
 # ── Config fixtures ────────────────────────────────────────────────────────────
