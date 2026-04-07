@@ -1,0 +1,123 @@
+# ─────────────────────────────────────────────────────────────
+# Main agent configuration
+# ─────────────────────────────────────────────────────────────
+
+# WhatsApp bridge (Node.js sidecar)
+bridge:
+  url: "http://localhost:3000"
+  reconnect_delay_s: 5        # seconds to wait before reconnecting on failure
+  sse_timeout_s: 0            # 0 = no timeout on the SSE stream
+
+# Ollama LLM settings
+ollama:
+  url: "http://ollama-mobius-sales.mobiusdtaas.ai"
+  model: "gpt-oss:120b"             # any model you have pulled: mistral, phi3, gemma3, etc.
+  temperature: 0.5            # default; overridden per classification below
+  max_tokens: 500
+  timeout_s: 60
+  retries: 2
+
+  # Per-classification temperature overrides
+  temperature_overrides:
+    professional: 0.3
+    urgent: 0.3
+    question: 0.4
+    request: 0.4
+    greeting: 0.6
+    personal: 0.7
+    followup: 0.5
+    spam: 0.3
+    unknown: 0.5
+
+# Pipeline settings
+pipeline:
+  # Default reply mode for all contacts: auto | approve | silent
+  # "auto" means reply immediately unless an approval_trigger fires.
+  default_mode: "auto"
+
+  # Ignore all group messages (individual group whitelisting: see contacts.yaml)
+  ignore_groups: true
+
+  # Send this canned reply for media-only messages (set to null to stay silent)
+  media_canned_reply: "got it, I'll check this later"
+
+  # Max conversation history turns to include in context (each turn = 1 message)
+  history_turns: 20
+
+  # Max context tokens (approximate; agent truncates oldest history first)
+  max_context_tokens: 4096
+
+  # Min style examples to pull from past sent messages before falling back to persona.yaml
+  min_style_examples: 3
+
+  # ── Approval triggers ─────────────────────────────────────────────────────
+  # Topics that always require your manual approval before sending,
+  # even when the contact is set to AUTO mode.
+  #
+  # Each trigger:
+  #   label:       short name shown in the terminal prompt
+  #   description: human note (not used by code)
+  #   match_in:    "message" | "reply" | "both"  (default: "both")
+  #   patterns:    list of case-insensitive regex patterns — ANY match fires the trigger
+  #
+  approval_triggers:
+
+    - label: "money"
+      description: "Anything involving payments, amounts, or financial commitments"
+      match_in: "both"
+      patterns:
+        - "\\bmoney\\b"
+        - "\\bpay(ment|ing|ed)?\\b"
+        - "\\btransfer\\b"
+        - "\\binvoice\\b"
+        - "\\bbank\\b"
+        - "\\bamount\\b"
+        - "\\b(rs\\.?|inr|₹|\\$|€|£)\\s?\\d"
+        - "\\d+\\s?(rs|inr|rupees?|dollars?|usd)"
+        - "\\bloan\\b"
+        - "\\bdebt\\b"
+        - "\\bowe\\b"
+        - "\\brefund\\b"
+        - "\\bsend.*money\\b"
+        - "\\bwire\\b"
+        - "\\bupi\\b"
+        - "\\bneft\\b"
+        - "\\bimps\\b"
+
+    - label: "sensitive"
+      description: "Legal, medical, or commitment-making statements"
+      match_in: "both"
+      patterns:
+        - "\\blegal\\b"
+        - "\\bcontract\\b"
+        - "\\bagreement\\b"
+        - "\\bsign\\b.*\\bdoc"
+        - "\\bmedical\\b"
+        - "\\bdiagnos"
+        - "\\bprescri"
+        - "\\bi (promise|guarantee|confirm|agree)\\b"
+
+    # Add your own triggers below. Example:
+    # - label: "travel"
+    #   description: "Booking or committing to travel plans"
+    #   match_in: "message"
+    #   patterns:
+    #     - "\\bbook(ing|ed)?\\b"
+    #     - "\\bflight\\b"
+    #     - "\\bhotel\\b"
+
+  # Do not process or send replies outside these hours (24h format, local time)
+  # Set to null to disable quiet hours entirely
+  quiet_hours:
+    start: "23:00"
+    end: "07:00"
+
+# Logging
+logging:
+  level: "INFO"               # DEBUG | INFO | WARNING | ERROR
+  json_file: "logs/agent.jsonl"
+  pretty_terminal: true
+
+# Database
+database:
+  path: "data/agent.db"

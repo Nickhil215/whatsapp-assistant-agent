@@ -1,0 +1,27 @@
+## Python
+__pycache__/
+*.py[cod]
+*.so
+.venv/
+venv/
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.ruff_cache/
+
+## Project data — never commit
+logs/
+data/
+whatsapp-bridge/auth_data/
+whatsapp-bridge/.wwebjs_auth/
+whatsapp-bridge/.wwebjs_cache/
+whatsapp-bridge/node_modules/
+
+## Secrets
+.env
+*.env
+
+## OS
+.DS_Store
+Thumbs.db

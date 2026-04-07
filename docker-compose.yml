@@ -1,0 +1,29 @@
+version: "3.9"
+
+services:
+  bridge:
+    build: ./whatsapp-bridge
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./whatsapp-bridge/auth_data:/app/auth_data
+    restart: unless-stopped
+    tty: true   # needed to see the QR code on first run
+    stdin_open: true
+
+  agent:
+    build:
+      context: .
+      dockerfile: Dockerfile.agent
+    depends_on:
+      - bridge
+    volumes:
+      - ./config:/app/config
+      - ./logs:/app/logs
+      - ./data:/app/data
+    environment:
+      - BRIDGE_URL=http://bridge:3000
+      - OLLAMA_URL=${OLLAMA_URL:-http://host.docker.internal:11434}
+    restart: unless-stopped
+    tty: true
+    stdin_open: true

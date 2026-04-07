@@ -1,0 +1,40 @@
+[build-system]
+requires = ["setuptools>=42", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "whatsapp-agent"
+version = "0.1.0"
+description = "Personal AI WhatsApp agent powered by local Ollama LLM"
+requires-python = ">=3.10"  # 3.12 recommended; 3.10+ works
+dependencies = [
+    "httpx>=0.27.0",
+    "pyyaml>=6.0.1",
+    "rich>=13.7.0",
+    "structlog>=24.1.0",
+    "pydantic>=2.6.0",
+    "aiofiles>=23.2.1",
+    "python-dotenv>=1.0.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.1.0",
+    "pytest-asyncio>=0.23.5",
+    "respx>=0.21.0",
+    "ruff>=0.3.0",
+]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP"]
+
+[tool.setuptools.packages.find]
+include = ["pipeline*", "adapters*", "db*", "services*", "cli*", "utils*", "app*"]

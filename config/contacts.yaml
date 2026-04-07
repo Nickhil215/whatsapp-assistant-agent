@@ -1,0 +1,46 @@
+# ─────────────────────────────────────────────────────────────
+# Per-contact overrides and notes.
+# The agent looks up contacts by their WhatsApp JID or name.
+# ─────────────────────────────────────────────────────────────
+#
+# Each entry can have:
+#   id:       WhatsApp JID  e.g. "447911123456@s.whatsapp.net"
+#             OR display name e.g. "Mum"  (matched case-insensitively)
+#   mode:     auto | approve | silent  (overrides global default)
+#   priority: high | normal | low
+#   notes:    free text — fed directly into the LLM context window
+#
+# Examples below are commented out. Uncomment and edit as needed.
+
+contacts: 
+  - id: "919492601999@c.us"
+    mode: approve
+    priority: high
+    notes: >
+      This is my manager bunty. Keep replies professional and concise.
+      She prefers bullet points for action items. She works in London time.
+
+
+
+
+
+
+# contacts:
+#   - id: "447911123456@s.whatsapp.net"
+#     mode: approve
+#     priority: high
+#     notes: >
+#       This is my manager Sarah. Keep replies professional and concise.
+#       She prefers bullet points for action items. She works in London time.
+#
+#   - id: "Mum"
+#     mode: auto
+#     priority: normal
+#     notes: >
+#       This is my mum. Be warm and casual. She often asks about plans for the
+#       weekend. She doesn't like one-word replies — add a little warmth.
+#
+#   - id: "447800000001@s.whatsapp.net"
+#     mode: silent
+#     priority: low
+#     notes: "Marketing contact. Do not reply. Log only."

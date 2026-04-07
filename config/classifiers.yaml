@@ -1,0 +1,75 @@
+# ─────────────────────────────────────────────────────────────
+# Keyword / regex rules for Stage 2 classification.
+# Rules are checked in order. First match wins.
+# If no rule matches with sufficient confidence, Ollama is called.
+# ─────────────────────────────────────────────────────────────
+#
+# Each rule:
+#   label:    the classification label to assign
+#   patterns: list of regex patterns (case-insensitive) — ANY match triggers the rule
+#   priority: high | normal | low  (optional, defaults to normal)
+
+rules:
+  - label: urgent
+    priority: high
+    patterns:
+      - "\\burgent\\b"
+      - "\\basap\\b"
+      - "\\bemergency\\b"
+      - "need.{0,10}now"
+      - "right away"
+      - "call me"
+      - "\\bcall\\b.{0,5}\\bnow\\b"
+      - "important.{0,20}please"
+
+  - label: greeting
+    priority: normal
+    patterns:
+      - "^(hey|hi|hello|hiya|howdy|sup|yo|good morning|good afternoon|good evening|morning|evening|hows it going)[\\s!,?]*$"
+      - "^(how are you|how r u|how are u|hope you.{0,10}well)[\\s!,?]*$"
+
+  - label: spam
+    priority: low
+    patterns:
+      - "congratulations.{0,30}(won|winner|prize|reward)"
+      - "click.{0,20}(link|here|below)"
+      - "limited.{0,10}offer"
+      - "free.{0,10}(gift|offer|trial)"
+      - "\\b(WhatsApp|telegram).{0,30}(update|verify|account)"
+      - "dear.{0,20}(customer|user|member)"
+      - "100%.{0,10}(guaranteed|authentic|legit)"
+
+  - label: question
+    priority: normal
+    patterns:
+      - "\\?"
+      - "^(what|when|where|who|why|how|which|can you|could you|do you|did you|have you|are you|is there|will you|would you)"
+
+  - label: request
+    priority: normal
+    patterns:
+      - "\\bplease\\b"
+      - "\\bcould you\\b"
+      - "\\bcan you\\b"
+      - "\\bwould you mind\\b"
+      - "\\bI need\\b"
+      - "\\bI want\\b"
+      - "\\bsend me\\b"
+      - "\\bhelp me\\b"
+
+  - label: followup
+    priority: normal
+    patterns:
+      - "^(by the way|btw|also|and|following up|just checking|any update|heard back|did you get)"
+      - "what happened (with|to|about)"
+      - "still (waiting|haven.t heard)"
+
+# LLM fallback: if no rule matches, call Ollama with this prompt template.
+# {message} is replaced with the actual message text.
+llm_classification_prompt: |
+  Classify the following WhatsApp message into exactly one of these categories:
+  greeting, question, request, followup, urgent, spam, personal, professional, unknown
+
+  Message: "{message}"
+
+  Reply with ONLY the single category word. No explanation.

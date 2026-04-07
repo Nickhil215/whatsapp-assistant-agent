@@ -1,0 +1,17 @@
+[Unit]
+Description=WhatsApp AI Agent
+After=network.target
+
+[Service]
+Type=simple
+User=%i
+WorkingDirectory=/home/%i/whatsapp-agent
+ExecStart=/usr/bin/python3 agent.py
+Restart=on-failure
+RestartSec=10
+StandardOutput=journal
+StandardError=journal
+Environment="PATH=/home/%i/.local/bin:/usr/local/bin:/usr/bin:/bin"
+
+[Install]
+WantedBy=multi-user.target

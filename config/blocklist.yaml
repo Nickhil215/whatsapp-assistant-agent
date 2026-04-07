@@ -1,0 +1,36 @@
+# ─────────────────────────────────────────────────────────────
+# Phrases that must NOT appear in any generated reply.
+# If any of these are found (case-insensitive), the reply is
+# held for review and not sent.
+# ─────────────────────────────────────────────────────────────
+
+phrases:
+  # AI self-identification — the reply should never reveal it's automated
+  - "as an ai"
+  - "i'm an ai"
+  - "i am an ai"
+  - "as a language model"
+  - "i'm a language model"
+  - "i am a language model"
+  - "as an assistant"
+  - "i'm just an ai"
+  - "artificial intelligence"
+  - "large language model"
+  - "llm"
+
+  # Generic bot phrases that sound wrong in a personal context
+  - "how can i assist you"
+  - "how can i help you today"
+  - "is there anything else"
+  - "feel free to ask"
+  - "i'd be happy to help"
+  - "certainly!"
+  - "absolutely!"
+  - "great question"
+  - "of course!"
+
+  # Hallucination-prone openers
+  - "according to my knowledge"
+  - "based on my training"
+  - "as of my last update"
+  - "i don't have access to real-time"
